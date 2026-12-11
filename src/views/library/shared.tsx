@@ -1,6 +1,7 @@
 import { Bookmark, RefreshCw } from "lucide-react";
 import { memo, useCallback, type RefObject } from "react";
 import { type Meta } from "@/lib/cinemeta";
+import { releaseDateSortKey } from "@/lib/simkl/release-date";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { VirtualGrid } from "@/components/virtual-grid";
@@ -191,10 +192,6 @@ export function groupByDate<T extends { date: number | null }>(
 
 export type SortKey = "recent" | "title" | "year";
 
-function releaseYear(m: Meta): number {
-  return parseInt((m.releaseInfo ?? "").slice(0, 4), 10) || 0;
-}
-
 export function sortedGroups<T extends { meta: Meta; date: number | null }>(
   entries: T[],
   sort: SortKey,
@@ -206,7 +203,10 @@ export function sortedGroups<T extends { meta: Meta; date: number | null }>(
     return [{ label: "A to Z", items }];
   }
   if (sort === "year") {
-    const items = [...entries].sort((a, b) => releaseYear(b.meta) - releaseYear(a.meta));
+    // Full release date when known, else January 1st of the release year.
+    const items = [...entries].sort(
+      (a, b) => releaseDateSortKey(b.meta) - releaseDateSortKey(a.meta),
+    );
     return [{ label: "By year", items }];
   }
   return groupByDate(entries);

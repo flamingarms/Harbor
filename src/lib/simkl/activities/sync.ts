@@ -123,6 +123,9 @@ function parseAndMergeEntry(cache: SimklCache, entry: RawEntry, type: "movie" | 
       (entry.anime?.poster || entry.show?.poster || entry.movie?.poster) ??
       existing?.poster ??
       null,
+    // Simkl sends no release date, so a TMDB-enriched date survives delta syncs.
+    releaseDate: existing?.releaseDate ?? null,
+    releaseDateFetchedAt: existing?.releaseDateFetchedAt ?? null,
   };
 
   cache.items[simklIdStr] = item;
@@ -154,6 +157,8 @@ function mergeRatings(cache: SimklCache, ratings: RawRatingsResponse) {
           status: "completed",
           userRating: entry.rating ?? null,
           watchedAt: null,
+          releaseDate: null,
+          releaseDateFetchedAt: null,
         };
         cache.items[simklIdStr] = item;
         indexItem(cache, item, node.ids);
