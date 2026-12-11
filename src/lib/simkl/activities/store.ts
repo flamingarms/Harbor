@@ -11,6 +11,10 @@ export type SimklCacheItem = {
   watchedAt: string | null;
   watchedEpisodes?: string[];
   poster?: string | null;
+  /** Full release date ("YYYY-MM-DD") from TMDB; null when unknown or not yet fetched. */
+  releaseDate?: string | null;
+  /** ISO timestamp of the last TMDB fetch for this item's release date. */
+  releaseDateFetchedAt?: string | null;
 };
 
 export type SimklCache = {

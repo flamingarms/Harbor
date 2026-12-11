@@ -7,6 +7,7 @@ import {
   type SimklCacheItem,
   type SimklCache,
 } from "@/lib/simkl/activities";
+import { enrichSimklReleaseDates } from "@/lib/simkl/release-date-enrichment";
 import {
   groupAnimeByFranchise,
   enhanceGroupsWithRelations,
@@ -69,6 +70,7 @@ function cacheItemToMeta(item: SimklCacheItem, cache: SimklCache): Meta | null {
     type: item.type === "movie" ? "movie" : "series",
     name: item.title || "Unknown Title",
     releaseInfo: item.year ? String(item.year) : undefined,
+    releaseDate: item.releaseDate ?? undefined,
     poster: item.poster ? `https://simkl.in/posters/${item.poster}_m.jpg` : undefined,
   };
 }
@@ -130,6 +132,17 @@ export function SimklTab() {
         if (cancelled) return;
         setCache(updated);
         setStatus("ready");
+        // Fill in full TMDB release dates in the background so the Year sort
+        // can order within a year. Never blocks the list; a changed cache
+        // re-renders it with the new dates.
+        void enrichSimklReleaseDates(settings.tmdbKey)
+          .then((changed) => {
+            if (changed && !cancelled) {
+              const fresh = getLocalCache();
+              if (fresh) setCache({ ...fresh });
+            }
+          })
+          .catch(() => {});
       })
       .catch(() => {
         if (!cancelled && !initial) setStatus("error");
@@ -232,6 +245,9 @@ export function SimklTab() {
           if (franchise.yearStart != null) {
             meta.releaseInfo = formatYearRange(franchise.yearStart, franchise.yearEnd);
           }
+          // Franchises span a year range, so they sort by the range's start
+          // year rather than any one item's date.
+          meta.releaseDate = undefined;
 
           if (!meta.poster) {
             const fallbackItem = franchise.items.find(
